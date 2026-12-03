@@ -92,7 +92,7 @@ export default function MirrorChecker() {
           <div className="mt-5 bg-[#12100d] p-4 rounded-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#a6a095] mb-2">
               <span>Target: {result.target}</span>
-              <span>Perintah: {result.executed}</span>
+              <span>Diperiksa: {new Date(result.checkedAt).toLocaleTimeString('id-ID')}</span>
             </div>
             <pre className="font-sans text-xs text-[#f5f2eb] whitespace-pre-wrap break-words leading-relaxed">
               {result.output}

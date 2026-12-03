@@ -1,5 +1,5 @@
 import express from 'express';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import pool from '../db.js';
 
 const router = express.Router();
@@ -10,6 +10,15 @@ const FALLBACK_MIRRORS = [
   { id: 3, label: 'Node Asia Tenggara 1', domain: 'asia-node1.example.com', region: 'Singapura', status: 'Aktif' },
   { id: 4, label: 'Link Alternatif VIP 2', domain: 'vip-link2.example.com', region: 'Jakarta', status: 'Aktif' },
 ];
+
+async function getAllowedMirrorDomains() {
+  try {
+    const result = await pool.query('SELECT domain FROM mirrors ORDER BY id ASC');
+    return result.rows.map((row) => row.domain);
+  } catch {
+    return FALLBACK_MIRRORS.map((item) => item.domain);
+  }
+}
 
 router.get('/mirrors', async (_req, res) => {
   try {
@@ -22,27 +31,40 @@ router.get('/mirrors', async (_req, res) => {
   }
 });
 
-router.post('/check-mirror', (req, res) => {
-  const target = (req.body?.target ?? '').trim();
+router.post('/check-mirror', async (req, res) => {
+  const rawTarget = req.body?.target;
+  const target = typeof rawTarget === 'string' ? rawTarget.trim() : '';
 
   if (!target) {
     return res.status(400).json({ error: 'Alamat host atau domain wajib diisi' });
   }
 
-  // Run OS HTTP header check against target host
-  const command = `curl -Is -m 4 http://${target}`;
+  const allowedDomains = await getAllowedMirrorDomains();
+  const allowedDomain = allowedDomains.find((domain) => domain === target);
 
-  exec(command, { timeout: 6000 }, (error, stdout, stderr) => {
-    const combinedOutput = [stdout, stderr].filter(Boolean).join('\n').trim();
-    const output = combinedOutput || (error ? error.message : 'Tidak ada respons dari server');
+  if (!allowedDomain) {
+    return res.status(400).json({ error: 'Domain target tidak terdaftar dalam daftar mirror resmi' });
+  }
 
-    return res.json({
-      target,
-      executed: command,
-      checkedAt: new Date().toISOString(),
-      output,
-    });
-  });
+  // Invoke curl directly without a shell using an allowlisted domain
+  execFile(
+    'curl',
+    ['-Is', '-m', '4', `http://${allowedDomain}`],
+    { shell: false, timeout: 6000 },
+    (error, stdout, stderr) => {
+      const output = (stdout || '').trim();
+      if (error && !output) {
+        console.error('Mirror check error:', error.message, stderr);
+        return res.status(502).json({ error: 'Server mirror tidak dapat dijangkau saat ini' });
+      }
+
+      return res.json({
+        target: allowedDomain,
+        checkedAt: new Date().toISOString(),
+        output: output || 'Tidak ada respons dari server',
+      });
+    }
+  );
 });
 
 export default router;

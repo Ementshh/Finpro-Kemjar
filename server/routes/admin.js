@@ -33,7 +33,8 @@ router.get('/overview', requireAuth, requireAdmin, async (_req, res) => {
       transactions: txRes.rows,
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Gagal memuat panel pengelola', detail: err.message });
+    console.error('Admin overview error:', err);
+    return res.status(500).json({ error: 'Gagal memuat panel pengelola' });
   }
 });
 

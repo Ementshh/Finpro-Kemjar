@@ -1,6 +1,13 @@
+import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 
-export const JWT_SECRET = process.env.JWT_SECRET || 'hss303-lab-secret-2026';
+const secret = process.env.JWT_SECRET;
+
+if (!secret || secret.trim().length < 16) {
+  throw new Error('JWT_SECRET environment variable must be configured (minimum 16 characters)');
+}
+
+export const JWT_SECRET = secret;
 
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';

@@ -15,7 +15,8 @@ router.get('/history', requireAuth, async (req, res) => {
     );
     return res.json({ transactions: result.rows });
   } catch (err) {
-    return res.status(500).json({ error: 'Gagal memuat riwayat transaksi', detail: err.message });
+    console.error('Wallet history error:', err);
+    return res.status(500).json({ error: 'Gagal memuat riwayat transaksi' });
   }
 });
 
@@ -44,7 +45,8 @@ router.post('/deposit', requireAuth, async (req, res) => {
       balance: updated.rows[0]?.balance ?? 0,
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Gagal memproses deposit', detail: err.message });
+    console.error('Wallet deposit error:', err);
+    return res.status(500).json({ error: 'Gagal memproses deposit' });
   }
 });
 
@@ -82,7 +84,8 @@ router.post('/withdraw', requireAuth, async (req, res) => {
       balance: updated.rows[0]?.balance ?? 0,
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Gagal memproses withdraw', detail: err.message });
+    console.error('Wallet withdraw error:', err);
+    return res.status(500).json({ error: 'Gagal memproses withdraw' });
   }
 });
 

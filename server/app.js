@@ -17,7 +17,8 @@ app.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
     return res.json({ ok: true, service: 'hss303-api', database: 'connected' });
   } catch (err) {
-    return res.status(500).json({ ok: false, service: 'hss303-api', database: err.message });
+    console.error('Health check DB error:', err);
+    return res.status(500).json({ ok: false, service: 'hss303-api', database: 'disconnected' });
   }
 });
 

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pool from '../server/db.js';
+import { migratePlaintextPasswords } from './migrate-passwords.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -12,6 +13,7 @@ async function main() {
 
   await pool.query(schemaSql);
   await pool.query(seedSql);
+  const migrated = await migratePlaintextPasswords(pool);
 
   const counts = await pool.query(`
     SELECT
@@ -21,7 +23,7 @@ async function main() {
       (SELECT COUNT(*) FROM mirrors) AS mirrors_count
   `);
 
-  console.log('Database initialized:', counts.rows[0]);
+  console.log('Database initialized:', { ...counts.rows[0], passwords_hashed: migrated.migrated });
 }
 
 main()
